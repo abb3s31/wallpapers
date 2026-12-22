@@ -125,14 +125,14 @@ fun MawlidCelebrationScreen(
         }
     }
 
-    // Synchronized photo carousel & blessing text every 2 seconds
+    // Synchronized photo carousel & blessing text every 3.5 seconds
     LaunchedEffect(imamAliWallpapers.size) {
         while (true) {
-            delay(2000)
+            delay(3500)
             quoteIndex = (quoteIndex + 1) % MawlidQuotes.size
             if (imamAliWallpapers.size > 1) {
                 val next = (pagerState.currentPage + 1) % imamAliWallpapers.size
-                pagerState.animateScrollToPage(next, animationSpec = tween(600))
+                pagerState.animateScrollToPage(next, animationSpec = tween(650))
             }
         }
     }
@@ -379,28 +379,31 @@ fun MawlidCelebrationScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "✦ أسمى آيات التهاني والتبريكات ✦",
+                        text = "✦ أَسْـمَـى آيَـاتِ الـتَّـهَـانِـي وَالـتَّـبْـرِيـكَـاتِ ✦",
                         color = GoldLight.copy(alpha = 0.92f),
-                        fontSize = 15.sp,
+                        fontSize = 13.5.sp,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                         fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
                     )
                     Text(
-                        text = "﴿ مولد الإمام علي بن أبي طالب ﴾",
+                        text = "﴿ مَـولِـدُ الإمَـامِ عَـلِـيِّ بْـنِ أَبِـي طَـالِـبٍ ﴾",
                         color = Color.White,
-                        fontSize = 26.sp,
+                        fontSize = 19.sp,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                         fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Text(
-                        text = "۞ عليه السلام ۞",
+                        text = "۞ عَـلَـيْـهِ الـسَّـلَامُ ۞",
                         color = GoldPrimary,
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                         fontWeight = FontWeight.Bold
                     )
