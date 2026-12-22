@@ -1,12 +1,6 @@
 package com.example.wallpapers.ui.screens
 
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -21,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,22 +42,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Wallpaper
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,25 +70,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.wallpapers.data.MawlidAudioStore
 import com.example.wallpapers.data.WallpaperRepository
 import com.example.wallpapers.model.Wallpaper
 import com.example.wallpapers.model.WallpaperCategory
+import com.example.wallpapers.service.MawlidAudioService
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-private val GoldLight = Color(0xFFFFE082)
+private val GoldLight = Color(0xFFFFE599)
 private val GoldPrimary = Color(0xFFD4AF37)
 private val GoldDeep = Color(0xFF9E7B1C)
-private val EmeraldDeep = Color(0xFF06201B)
-private val NightBg = Color(0xFF06080E)
+private val EmeraldDeep = Color(0xFF06241E)
+private val NightBg = Color(0xFF05070D)
 
 private val MawlidQuotes = listOf(
-    "نبارك لكم ذكرى ولادة أمير المؤمنين وسيد الوصيين الإمام علي بن أبي طالب عليه السلام، جعل الله أيامكم عامرة بالخير والنور والبركة.",
-    "كل عام وأنتم بألف خير بمناسبة ولادة وليد الكعبة المشرفة وأبي الأئمة الأطهار، أسأل الله أن يرزقكم شفاعته وزيارته في الدنيا والآخرة.",
-    "أسمى آيات التهاني والتبريكات نرفعها إلى مقام مولانا صاحب العصر والزمان وإلى جميع المحبين بهذه الولادة العطرة المباركة."
+    "نورٌ أضاءَ بهِ الوجودُ بأسرهِ\nيومُ الولادةِ في رحابِ الكعبةِ\n\nمتباركين بذكرى مولد أمير المؤمنين الإمام علي بن أبي طالب عليه السلام، جعل الله أيامكم عامرة بالخير والسكينة والبركة.",
+    "يا وليدَ الكعبةِ يا أبا الحسنِ\nأسمى التهاني والتبريكات نرفعها بهذه المناسبة العطرة الطاهرة، نسأل الله أن يرزقنا وإياكم الثبات على نهجه ونيل شفاعته وزيارته.",
+    "عليٌّ إمامُ المتقينَ وسيدُ الأوصياء\nوُلدَ في أطهرِ بيتٍ فكان للعلمِ باباً وللعدلِ ميزاناً وللقلوبِ نوراً.\nكل عام وأنتم بألف خير 🌹",
+    "في الثالث عشر من رجب الأصب\nتتجدّد الفرحة في قلوب المحبين بذكرى ولادة أسد الله الغالب علي بن أبي طالب عليه السلام. أعادها الله عليكم باليمن والمسرّات."
 )
 
 private data class GoldenSpark(
@@ -113,83 +102,13 @@ private data class GoldenSpark(
     val alpha: Float
 )
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MawlidCelebrationScreen(
     onBack: () -> Unit,
     onOpenWallpaper: (Wallpaper) -> Unit
 ) {
     val context = LocalContext.current
-    val audioStore = remember { com.example.wallpapers.data.MawlidAudioStore(context) }
-    var audioConfig by remember { mutableStateOf(audioStore.load()) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var showUrlDialog by remember { mutableStateOf(false) }
-    var urlInput by remember { mutableStateOf(audioConfig?.sourceUri.orEmpty()) }
-    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-
-    val startAudio: (String) -> Unit = { source ->
-        runCatching {
-            mediaPlayer?.release()
-            val mp = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .build()
-                )
-                isLooping = true
-                if (source.startsWith("http://") || source.startsWith("https://")) {
-                    setDataSource(source)
-                } else {
-                    setDataSource(context, Uri.parse(source))
-                }
-                setOnPreparedListener {
-                    it.start()
-                    isPlaying = true
-                }
-                setOnErrorListener { _, _, _ ->
-                    isPlaying = false
-                    Toast.makeText(context, "تعذّر تشغيل الملف الصوتي", Toast.LENGTH_SHORT).show()
-                    true
-                }
-                prepareAsync()
-            }
-            mediaPlayer = mp
-        }.onFailure {
-            isPlaying = false
-            Toast.makeText(context, "تعذّر تشغيل الصوت المختار", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    val audioPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            val uriStr = uri.toString()
-            audioStore.save(uriStr, "قصيدة / مولد من الجهاز")
-            audioConfig = audioStore.load()
-            startAudio(uriStr)
-        }
-    }
-
-    LaunchedEffect(audioConfig?.sourceUri) {
-        audioConfig?.sourceUri?.let { startAudio(it) }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            runCatching { mediaPlayer?.stop() }
-            runCatching { mediaPlayer?.release() }
-            mediaPlayer = null
-        }
-    }
-
     val imamAliWallpapers = remember {
         WallpaperRepository.byCategory(WallpaperCategory.IMAM_ALI)
     }
@@ -198,15 +117,19 @@ fun MawlidCelebrationScreen(
     var quoteIndex by remember { mutableIntStateOf(0) }
     var entered by remember { mutableStateOf(false) }
 
+    // Auto-start the saved/cached Qasida via Foreground Service (notification bar)
     LaunchedEffect(Unit) {
         entered = true
+        if (MawlidAudioStore(context).load() != null && !MawlidAudioService.isPlaying.value) {
+            runCatching { MawlidAudioService.start(context) }
+        }
     }
 
     // Auto-scroll photo gallery
     LaunchedEffect(imamAliWallpapers.size) {
         if (imamAliWallpapers.size > 1) {
             while (true) {
-                delay(3800)
+                delay(3600)
                 val next = (pagerState.currentPage + 1) % imamAliWallpapers.size
                 pagerState.animateScrollToPage(next, animationSpec = tween(750))
             }
@@ -216,7 +139,7 @@ fun MawlidCelebrationScreen(
     // Auto-rotate blessing text
     LaunchedEffect(Unit) {
         while (true) {
-            delay(6000)
+            delay(6500)
             quoteIndex = (quoteIndex + 1) % MawlidQuotes.size
         }
     }
@@ -226,7 +149,7 @@ fun MawlidCelebrationScreen(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            animation = tween(durationMillis = 13000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "particle_phase"
@@ -235,29 +158,38 @@ fun MawlidCelebrationScreen(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 28000, easing = LinearEasing),
+            animation = tween(durationMillis = 30000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "halo_rotation"
     )
     val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.05f,
+        initialValue = 0.95f,
+        targetValue = 1.07f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "pulse_scale"
     )
+    val waveExpand by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "wave_expand"
+    )
 
     val sparks = remember {
         val rng = Random(13)
-        List(36) {
+        List(44) {
             GoldenSpark(
                 xFraction = rng.nextFloat(),
                 yOffset = rng.nextFloat(),
-                radius = 1.5f + rng.nextFloat() * 4.2f,
-                speed = 0.6f + rng.nextFloat() * 1.4f,
+                radius = 1.5f + rng.nextFloat() * 4.5f,
+                speed = 0.55f + rng.nextFloat() * 1.35f,
                 alpha = 0.25f + rng.nextFloat() * 0.65f
             )
         }
@@ -268,37 +200,68 @@ fun MawlidCelebrationScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(EmeraldDeep, NightBg, Color(0xFF100E08))
+                    colors = listOf(EmeraldDeep, NightBg, Color(0xFF140F06))
                 )
             )
     ) {
-        // Animated golden bokeh & floating sparks background
+        // Sacred ambient light rays, expanding golden halo rings, and twinkling sparks
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
+            val center = Offset(w * 0.5f, h * 0.21f)
 
-            // Soft golden ambient halo at top center
+            // Volumetric soft golden light aura
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        GoldPrimary.copy(alpha = 0.22f),
+                        GoldPrimary.copy(alpha = 0.26f),
+                        GoldDeep.copy(alpha = 0.08f),
                         Color.Transparent
                     ),
-                    center = Offset(w * 0.5f, h * 0.22f),
-                    radius = w * 0.72f * pulseScale
+                    center = center,
+                    radius = w * 0.85f * pulseScale
                 ),
-                center = Offset(w * 0.5f, h * 0.22f),
-                radius = w * 0.72f * pulseScale
+                center = center,
+                radius = w * 0.85f * pulseScale
             )
 
-            // Floating sparks drifting upward
+            // Subtle upward diagonal divine light beams
+            for (i in -2..2) {
+                val angle = (i * 18.0 + sin(particlePhase * 2 * PI) * 3.0) * PI / 180.0
+                val endX = center.x + (h * 0.65f * sin(angle)).toFloat()
+                val endY = center.y + (h * 0.65f * cos(angle)).toFloat()
+                drawLine(
+                    color = GoldLight.copy(alpha = 0.055f),
+                    start = center,
+                    end = Offset(endX, endY),
+                    strokeWidth = 34f
+                )
+            }
+
+            // Concentric expanding golden halo ripples
+            val wave1Alpha = (1f - waveExpand) * 0.35f
+            drawCircle(
+                color = GoldLight.copy(alpha = wave1Alpha),
+                radius = 70f + waveExpand * (w * 0.52f),
+                center = center,
+                style = Stroke(width = 2.5f)
+            )
+            val wave2 = (waveExpand + 0.5f) % 1f
+            drawCircle(
+                color = GoldPrimary.copy(alpha = (1f - wave2) * 0.28f),
+                radius = 70f + wave2 * (w * 0.52f),
+                center = center,
+                style = Stroke(width = 2f)
+            )
+
+            // Floating golden bokeh & twinkling stars
             sparks.forEach { s ->
                 val progress = (s.yOffset - particlePhase * s.speed) % 1f
                 val yNorm = if (progress < 0f) progress + 1f else progress
                 val sway = sin((particlePhase * 2 * PI + s.xFraction * 10f).toDouble()).toFloat() * 14f
                 val x = s.xFraction * w + sway
                 val y = yNorm * h
-                val twinkle = 0.55f + 0.45f * cos((particlePhase * 4 * PI + s.yOffset * 12f).toDouble()).toFloat()
+                val twinkle = 0.5f + 0.5f * cos((particlePhase * 4 * PI + s.yOffset * 12f).toDouble()).toFloat()
                 drawCircle(
                     color = GoldLight.copy(alpha = s.alpha * twinkle),
                     radius = s.radius,
@@ -307,7 +270,7 @@ fun MawlidCelebrationScreen(
             }
         }
 
-        // Main scrollable content
+        // Pure serene celebration content (NO audio buttons here — they live in Settings!)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -345,7 +308,7 @@ fun MawlidCelebrationScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(GoldPrimary.copy(alpha = 0.16f))
-                        .border(1.dp, GoldPrimary.copy(alpha = 0.45f), RoundedCornerShape(50))
+                        .border(1.dp, GoldPrimary.copy(alpha = 0.5f), RoundedCornerShape(50))
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Row(
@@ -359,7 +322,7 @@ fun MawlidCelebrationScreen(
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
-                            text = "13 رجب الأصب",
+                            text = "13 رجب الأصب • وليد الكعبة",
                             color = GoldLight,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -370,9 +333,9 @@ fun MawlidCelebrationScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Animated rotating geometric emblem
+            // Rotating Islamic geometric 8-point star emblem
             Box(
-                modifier = Modifier.size(86.dp),
+                modifier = Modifier.size(104.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(
@@ -383,33 +346,32 @@ fun MawlidCelebrationScreen(
                     val r = size.minDimension / 2f
                     val center = Offset(r, r)
                     drawCircle(
-                        color = GoldPrimary.copy(alpha = 0.45f),
-                        radius = r * 0.92f,
+                        color = GoldPrimary.copy(alpha = 0.55f),
+                        radius = r * 0.94f,
                         center = center,
                         style = Stroke(width = 2.5f)
                     )
-                    // 8-point star vertices
                     for (i in 0 until 8) {
                         val a1 = (i * 45.0) * PI / 180.0
                         val a2 = ((i + 3) * 45.0) * PI / 180.0
                         drawLine(
-                            color = GoldLight.copy(alpha = 0.55f),
+                            color = GoldLight.copy(alpha = 0.65f),
                             start = Offset(
-                                center.x + (r * 0.85f * cos(a1)).toFloat(),
-                                center.y + (r * 0.85f * sin(a1)).toFloat()
+                                center.x + (r * 0.86f * cos(a1)).toFloat(),
+                                center.y + (r * 0.86f * sin(a1)).toFloat()
                             ),
                             end = Offset(
-                                center.x + (r * 0.85f * cos(a2)).toFloat(),
-                                center.y + (r * 0.85f * sin(a2)).toFloat()
+                                center.x + (r * 0.86f * cos(a2)).toFloat(),
+                                center.y + (r * 0.86f * sin(a2)).toFloat()
                             ),
-                            strokeWidth = 2f
+                            strokeWidth = 2.2f
                         )
                     }
                 }
                 Text(
                     text = "علي",
                     color = GoldLight,
-                    fontSize = 28.sp,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.scale(pulseScale)
                 )
@@ -417,49 +379,49 @@ fun MawlidCelebrationScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Title entrance animation
+            // Staggered Title entrance
             AnimatedVisibility(
                 visible = entered,
-                enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 2 }
+                enter = fadeIn(tween(750)) + slideInVertically(tween(750)) { it / 2 }
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "متباركين بمولد",
-                        color = GoldLight.copy(alpha = 0.9f),
-                        fontSize = 18.sp,
+                        text = "أسمى آيات التهاني والتبريكات",
+                        color = GoldLight.copy(alpha = 0.92f),
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "الإمام علي بن أبي طالب",
+                        text = "مولد الإمام علي بن أبي طالب",
                         color = Color.White,
-                        fontSize = 28.sp,
+                        fontSize = 27.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "عليه السلام",
+                        text = "عليه أفضل الصلاة والسلام",
                         color = GoldPrimary,
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Animated photo carousel of Imam Ali (AS) wallpapers
+            // Animated Imam Ali (AS) photo carousel
             if (imamAliWallpapers.isNotEmpty()) {
                 HorizontalPager(
                     state = pagerState,
-                    contentPadding = PaddingValues(horizontal = 28.dp),
+                    contentPadding = PaddingValues(horizontal = 26.dp),
                     pageSpacing = 14.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(310.dp)
+                        .height(320.dp)
                 ) { page ->
                     val wp = imamAliWallpapers[page]
                     val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
@@ -476,9 +438,9 @@ fun MawlidCelebrationScreen(
                             }
                             .clip(RoundedCornerShape(26.dp))
                             .border(
-                                width = 1.5.dp,
+                                width = 1.6.dp,
                                 brush = Brush.linearGradient(
-                                    listOf(GoldLight.copy(alpha = 0.7f), GoldDeep.copy(alpha = 0.3f))
+                                    listOf(GoldLight.copy(alpha = 0.78f), GoldDeep.copy(alpha = 0.35f))
                                 ),
                                 shape = RoundedCornerShape(26.dp)
                             )
@@ -530,9 +492,8 @@ fun MawlidCelebrationScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Page indicators
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     repeat(imamAliWallpapers.size) { index ->
@@ -540,57 +501,62 @@ fun MawlidCelebrationScreen(
                         Box(
                             modifier = Modifier
                                 .height(6.dp)
-                                .width(if (active) 22.dp else 6.dp)
+                                .width(if (active) 20.dp else 6.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (active) GoldPrimary else GoldLight.copy(alpha = 0.3f)
+                                    if (active) GoldPrimary else GoldLight.copy(alpha = 0.28f)
                                 )
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Animated blessing card
+            // Animated poetic blessing card with golden shimmer border
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White.copy(alpha = 0.065f))
                     .border(
-                        1.dp,
-                        Brush.linearGradient(
-                            listOf(GoldPrimary.copy(alpha = 0.55f), Color.White.copy(alpha = 0.1f))
+                        1.4.dp,
+                        Brush.sweepGradient(
+                            colors = listOf(
+                                GoldLight.copy(alpha = 0.8f),
+                                GoldPrimary.copy(alpha = 0.2f),
+                                GoldLight.copy(alpha = 0.65f),
+                                GoldPrimary.copy(alpha = 0.25f)
+                            )
                         ),
-                        RoundedCornerShape(22.dp)
+                        RoundedCornerShape(24.dp)
                     )
                     .clickable { quoteIndex = (quoteIndex + 1) % MawlidQuotes.size }
-                    .padding(18.dp),
+                    .padding(horizontal = 20.dp, vertical = 22.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedContent(
                     targetState = MawlidQuotes[quoteIndex],
                     transitionSpec = {
-                        (fadeIn(tween(500)) + slideInVertically { it / 3 }) togetherWith fadeOut(tween(350))
+                        (fadeIn(tween(550)) + slideInVertically { it / 3 }) togetherWith fadeOut(tween(350))
                     },
                     label = "quote_anim"
                 ) { quote ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = "« $quote »",
-                            color = Color.White.copy(alpha = 0.94f),
-                            fontSize = 15.sp,
-                            lineHeight = 24.sp,
+                            color = Color.White.copy(alpha = 0.96f),
+                            fontSize = 15.5.sp,
+                            lineHeight = 26.sp,
                             textAlign = TextAlign.Center,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "اضغط لتغيير نص التهنئة",
-                            color = GoldLight.copy(alpha = 0.65f),
+                            text = "اضغط لتبديل التهنئة المباركة",
+                            color = GoldLight.copy(alpha = 0.68f),
                             fontSize = 11.sp
                         )
                     }
@@ -598,133 +564,6 @@ fun MawlidCelebrationScreen(
             }
 
             Spacer(modifier = Modifier.height(20.dp))
-
-            // Audio player & switcher card (قصيدة / صفكة / مولد)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.Black.copy(alpha = 0.42f))
-                    .border(1.dp, GoldPrimary.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(GoldPrimary.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MusicNote,
-                                contentDescription = null,
-                                tint = GoldLight,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = audioConfig?.title ?: "قصيدة / صفكة / مولد الإمام علي",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (audioConfig == null) "اختر ملف صوتي أو رابط MP3 ليشتغل تلقائياً"
-                                else if (isPlaying) "يعمل الآن..."
-                                else "متوقف مؤقتاً",
-                                color = GoldLight.copy(alpha = 0.78f),
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-
-                    if (audioConfig != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(GoldPrimary)
-                                .clickable {
-                                    val mp = mediaPlayer
-                                    if (mp != null) {
-                                        if (isPlaying) {
-                                            runCatching { mp.pause() }
-                                            isPlaying = false
-                                        } else {
-                                            runCatching { mp.start() }
-                                            isPlaying = true
-                                        }
-                                    } else {
-                                        audioConfig?.sourceUri?.let { startAudio(it) }
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = if (isPlaying) "إيقاف" else "تشغيل",
-                                tint = Color(0xFF1A1405)
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            text = if (audioConfig == null) "اختيار من الجهاز" else "تغيير من الجهاز",
-                            color = GoldLight,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            urlInput = if (audioConfig?.sourceUri?.startsWith("http") == true) {
-                                audioConfig!!.sourceUri
-                            } else ""
-                            showUrlDialog = true
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Link,
-                            contentDescription = null,
-                            tint = GoldLight,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(
-                            text = "رابط MP3",
-                            color = GoldLight,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
 
             // Share greeting button
             Button(
@@ -764,53 +603,7 @@ fun MawlidCelebrationScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(26.dp))
         }
-    }
-
-    if (showUrlDialog) {
-        AlertDialog(
-            onDismissRequest = { showUrlDialog = false },
-            containerColor = Color(0xFF141821),
-            title = {
-                Text(
-                    text = "رابط قصيدة / صفكة / مولد (MP3)",
-                    color = GoldLight,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-            },
-            text = {
-                OutlinedTextField(
-                    value = urlInput,
-                    onValueChange = { urlInput = it },
-                    placeholder = { Text("https://example.com/mawlid.mp3") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val trimmed = urlInput.trim()
-                        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-                            audioStore.save(trimmed, "قصيدة / مولد عبر الرابط")
-                            audioConfig = audioStore.load()
-                            startAudio(trimmed)
-                            showUrlDialog = false
-                        } else {
-                            Toast.makeText(context, "أدخل رابط http/https صحيح", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                ) {
-                    Text("حفظ وتشغيل", color = GoldPrimary, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showUrlDialog = false }) {
-                    Text("إلغاء", color = Color.White.copy(alpha = 0.7f))
-                }
-            }
-        )
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -42,6 +43,7 @@ import com.example.wallpapers.ui.screens.CategoriesScreen
 import com.example.wallpapers.ui.screens.ExploreScreen
 import com.example.wallpapers.ui.screens.FavoritesScreen
 import com.example.wallpapers.ui.screens.MawlidCelebrationScreen
+import com.example.wallpapers.ui.screens.SettingsScreen
 import com.example.wallpapers.ui.screens.WallpaperDetailScreen
 import com.example.wallpapers.ui.theme.AccentPrimary
 import com.example.wallpapers.ui.theme.BackgroundDark
@@ -53,7 +55,8 @@ import com.example.wallpapers.util.RemoteWallpaperLoader
 private enum class AppTab(val label: String, val icon: ImageVector) {
     EXPLORE("استكشاف", Icons.Rounded.Explore),
     CATEGORIES("التصنيفات", Icons.Rounded.Category),
-    FAVORITES("المفضلة", Icons.Rounded.Favorite)
+    FAVORITES("المفضلة", Icons.Rounded.Favorite),
+    SETTINGS("الإعدادات", Icons.Rounded.Settings)
 }
 
 @Composable
@@ -138,6 +141,10 @@ fun MainScreen() {
                             favoriteIds = favoriteIds,
                             onToggleFavorite = toggleFavorite,
                             onWallpaperClick = { openedWallpaper = it },
+                            contentPadding = paddingValues
+                        )
+
+                        AppTab.SETTINGS -> SettingsScreen(
                             contentPadding = paddingValues
                         )
                     }
