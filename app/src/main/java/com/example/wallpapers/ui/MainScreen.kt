@@ -1,7 +1,15 @@
 package com.example.wallpapers.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Category
@@ -73,18 +81,77 @@ fun MainScreen() {
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        when {
-            openedWallpaper != null -> {
-                BackHandler { openedWallpaper = null }
-                WallpaperDetailScreen(
-                    wallpaper = openedWallpaper!!,
-                    isFavorite = favoriteIds.contains(openedWallpaper!!.id),
-                    onBack = { openedWallpaper = null },
-                    onToggleFavorite = { toggleFavorite(openedWallpaper!!.id) }
-                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = BackgroundDark,
+                bottomBar = {
+                    NavigationBar(
+                        containerColor = SurfaceDark,
+                        contentColor = TextPrimary
+                    ) {
+                        AppTab.entries.forEach { tab ->
+                            val selected = tab == currentTab
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { currentTab = tab },
+                                icon = {
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = tab.label
+                                    )
+                                },
+                                label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = TextPrimary,
+                                    selectedTextColor = TextPrimary,
+                                    indicatorColor = AccentPrimary,
+                                    unselectedIconColor = TextSecondary,
+                                    unselectedTextColor = TextSecondary
+                                )
+                            )
+                        }
+                    }
+                }
+            ) { paddingValues ->
+                Crossfade(targetState = currentTab, label = "tab_fade") { tab ->
+                    when (tab) {
+                        AppTab.EXPLORE -> ExploreScreen(
+                            selectedCategory = selectedCategory,
+                            onCategorySelected = { selectedCategory = it },
+                            favoriteIds = favoriteIds,
+                            onToggleFavorite = toggleFavorite,
+                            onWallpaperClick = { openedWallpaper = it },
+                            onOpenCelebration = { showCelebration = true },
+                            contentPadding = paddingValues
+                        )
+
+                        AppTab.CATEGORIES -> CategoriesScreen(
+                            onCategoryClick = { category ->
+                                selectedCategory = category
+                                currentTab = AppTab.EXPLORE
+                            },
+                            contentPadding = paddingValues
+                        )
+
+                        AppTab.FAVORITES -> FavoritesScreen(
+                            favoriteIds = favoriteIds,
+                            onToggleFavorite = toggleFavorite,
+                            onWallpaperClick = { openedWallpaper = it },
+                            contentPadding = paddingValues
+                        )
+                    }
+                }
             }
 
-            showCelebration -> {
+            AnimatedVisibility(
+                visible = showCelebration && openedWallpaper == null,
+                enter = fadeIn(tween(450)) + scaleIn(
+                    initialScale = 0.86f,
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 240f)
+                ),
+                exit = fadeOut(tween(300)) + scaleOut(targetScale = 0.94f)
+            ) {
                 BackHandler { showCelebration = false }
                 MawlidCelebrationScreen(
                     onBack = { showCelebration = false },
@@ -92,67 +159,19 @@ fun MainScreen() {
                 )
             }
 
-            else -> {
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    containerColor = BackgroundDark,
-                    bottomBar = {
-                        NavigationBar(
-                            containerColor = SurfaceDark,
-                            contentColor = TextPrimary
-                        ) {
-                            AppTab.entries.forEach { tab ->
-                                val selected = tab == currentTab
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { currentTab = tab },
-                                    icon = {
-                                        Icon(
-                                            imageVector = tab.icon,
-                                            contentDescription = tab.label
-                                        )
-                                    },
-                                    label = { Text(tab.label) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = TextPrimary,
-                                        selectedTextColor = TextPrimary,
-                                        indicatorColor = AccentPrimary,
-                                        unselectedIconColor = TextSecondary,
-                                        unselectedTextColor = TextSecondary
-                                    )
-                                )
-                            }
-                        }
-                    }
-                ) { paddingValues ->
-                    Crossfade(targetState = currentTab, label = "tab_fade") { tab ->
-                        when (tab) {
-                            AppTab.EXPLORE -> ExploreScreen(
-                                selectedCategory = selectedCategory,
-                                onCategorySelected = { selectedCategory = it },
-                                favoriteIds = favoriteIds,
-                                onToggleFavorite = toggleFavorite,
-                                onWallpaperClick = { openedWallpaper = it },
-                                onOpenCelebration = { showCelebration = true },
-                                contentPadding = paddingValues
-                            )
-
-                            AppTab.CATEGORIES -> CategoriesScreen(
-                                onCategoryClick = { category ->
-                                    selectedCategory = category
-                                    currentTab = AppTab.EXPLORE
-                                },
-                                contentPadding = paddingValues
-                            )
-
-                            AppTab.FAVORITES -> FavoritesScreen(
-                                favoriteIds = favoriteIds,
-                                onToggleFavorite = toggleFavorite,
-                                onWallpaperClick = { openedWallpaper = it },
-                                contentPadding = paddingValues
-                            )
-                        }
-                    }
+            AnimatedVisibility(
+                visible = openedWallpaper != null,
+                enter = fadeIn(tween(300)) + scaleIn(initialScale = 0.95f),
+                exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.97f)
+            ) {
+                openedWallpaper?.let { wp ->
+                    BackHandler { openedWallpaper = null }
+                    WallpaperDetailScreen(
+                        wallpaper = wp,
+                        isFavorite = favoriteIds.contains(wp.id),
+                        onBack = { openedWallpaper = null },
+                        onToggleFavorite = { toggleFavorite(wp.id) }
+                    )
                 }
             }
         }
