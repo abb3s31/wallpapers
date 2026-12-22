@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.wallpapers.data.FavoritesStore
+import com.example.wallpapers.data.WallpaperRepository
 import com.example.wallpapers.model.Wallpaper
 import com.example.wallpapers.model.WallpaperCategory
 import com.example.wallpapers.ui.screens.CategoriesScreen
@@ -37,6 +39,7 @@ import com.example.wallpapers.ui.theme.BackgroundDark
 import com.example.wallpapers.ui.theme.SurfaceDark
 import com.example.wallpapers.ui.theme.TextPrimary
 import com.example.wallpapers.ui.theme.TextSecondary
+import com.example.wallpapers.util.RemoteWallpaperLoader
 
 private enum class AppTab(val label: String, val icon: ImageVector) {
     EXPLORE("استكشاف", Icons.Rounded.Explore),
@@ -53,6 +56,13 @@ fun MainScreen() {
     var selectedCategory by remember { mutableStateOf(WallpaperCategory.ALL) }
     var favoriteIds by remember { mutableStateOf(favoritesStore.loadFavorites()) }
     var openedWallpaper by remember { mutableStateOf<Wallpaper?>(null) }
+
+    LaunchedEffect(Unit) {
+        val remote = RemoteWallpaperLoader.fetchRemoteWallpapers(context)
+        if (remote.isNotEmpty()) {
+            WallpaperRepository.mergeRemoteWallpapers(remote)
+        }
+    }
 
     val toggleFavorite: (String) -> Unit = { id ->
         val updated = if (favoriteIds.contains(id)) favoriteIds - id else favoriteIds + id

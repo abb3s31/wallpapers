@@ -30,7 +30,7 @@ object WallpaperActions {
         target: WallpaperTarget
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val bitmap = BitmapFactory.decodeResource(context.resources, wallpaper.imageRes)
+            val bitmap = RemoteWallpaperLoader.loadBitmap(context, wallpaper)
                 ?: error("تعذّر تحميل صورة الخلفية")
             val manager = WallpaperManager.getInstance(context)
             val flags = when (target) {
@@ -39,7 +39,7 @@ object WallpaperActions {
                 WallpaperTarget.BOTH -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
             }
             manager.setBitmap(bitmap, null, true, flags)
-            bitmap.recycle()
+            if (wallpaper.imageRes != null) bitmap.recycle()
         }
     }
 
@@ -48,7 +48,7 @@ object WallpaperActions {
         wallpaper: Wallpaper
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val bitmap = BitmapFactory.decodeResource(context.resources, wallpaper.imageRes)
+            val bitmap = RemoteWallpaperLoader.loadBitmap(context, wallpaper)
                 ?: error("تعذّر تحميل صورة الخلفية")
             val fileName = "wallpaper_${wallpaper.id}_${System.currentTimeMillis()}.jpg"
 
@@ -85,7 +85,7 @@ object WallpaperActions {
                     bitmap.compress(Bitmap.CompressFormat.JPEG, 96, out)
                 }
             }
-            bitmap.recycle()
+            if (wallpaper.imageRes != null) bitmap.recycle()
         }
     }
 
@@ -94,14 +94,14 @@ object WallpaperActions {
         wallpaper: Wallpaper
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val bitmap = BitmapFactory.decodeResource(context.resources, wallpaper.imageRes)
+            val bitmap = RemoteWallpaperLoader.loadBitmap(context, wallpaper)
                 ?: error("تعذّر تحميل صورة الخلفية")
             val shareDir = File(context.cacheDir, "shared_wallpapers").apply { mkdirs() }
             val file = File(shareDir, "${wallpaper.id}.jpg")
             FileOutputStream(file).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
             }
-            bitmap.recycle()
+            if (wallpaper.imageRes != null) bitmap.recycle()
 
             val uri = FileProvider.getUriForFile(
                 context,

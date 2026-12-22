@@ -26,12 +26,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -104,10 +110,8 @@ fun WallpaperGridCard(
             .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
     ) {
-        Image(
-            painter = painterResource(id = wallpaper.imageRes),
-            contentDescription = wallpaper.title,
-            contentScale = ContentScale.Crop,
+        WallpaperImage(
+            wallpaper = wallpaper,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -162,6 +166,40 @@ fun WallpaperGridCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun WallpaperImage(
+    wallpaper: Wallpaper,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
+) {
+    if (wallpaper.imageRes != null) {
+        Image(
+            painter = painterResource(id = wallpaper.imageRes),
+            contentDescription = wallpaper.title,
+            contentScale = contentScale,
+            modifier = modifier
+        )
+    } else {
+        val context = LocalContext.current
+        var bitmap by remember(wallpaper.imageUrl) {
+            mutableStateOf<android.graphics.Bitmap?>(null)
+        }
+        LaunchedEffect(wallpaper.imageUrl) {
+            bitmap = com.example.wallpapers.util.RemoteWallpaperLoader.loadBitmap(context, wallpaper)
+        }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap!!.asImageBitmap(),
+                contentDescription = wallpaper.title,
+                contentScale = contentScale,
+                modifier = modifier
+            )
+        } else {
+            Box(modifier = modifier.background(SurfaceElevated))
         }
     }
 }

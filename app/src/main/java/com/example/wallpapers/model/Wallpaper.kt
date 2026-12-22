@@ -9,7 +9,12 @@ enum class WallpaperCategory(val id: String, val labelAr: String, val labelEn: S
     NATURE("nature", "طبيعة", "Nature"),
     ABSTRACT("abstract", "تجريدي", "Abstract"),
     ARCHITECTURE("architecture", "عمارة", "Architecture"),
-    DARK("dark", "داكنة", "AMOLED")
+    DARK("dark", "داكنة", "AMOLED");
+
+    companion object {
+        fun fromId(id: String): WallpaperCategory =
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: IMAM_ALI
+    }
 }
 
 data class Wallpaper(
@@ -17,7 +22,8 @@ data class Wallpaper(
     val title: String,
     val subtitle: String,
     val category: WallpaperCategory,
-    @DrawableRes val imageRes: Int,
+    @DrawableRes val imageRes: Int? = null,
+    val imageUrl: String? = null,
     val resolution: String = "1440 × 2560",
     val accentHex: Long = 0xFF7C5CFF,
     val isFeatured: Boolean = false

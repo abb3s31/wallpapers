@@ -80,10 +80,8 @@ fun CategoriesScreen(
                     .clickable { onCategoryClick(category) }
             ) {
                 if (cover != null) {
-                    Image(
-                        painter = painterResource(id = cover.imageRes),
-                        contentDescription = category.labelAr,
-                        contentScale = ContentScale.Crop,
+                    WallpaperImage(
+                        wallpaper = cover,
                         modifier = Modifier.fillMaxSize()
                     )
                 }

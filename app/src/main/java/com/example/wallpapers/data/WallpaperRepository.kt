@@ -5,7 +5,7 @@ import com.example.wallpapers.model.Wallpaper
 import com.example.wallpapers.model.WallpaperCategory
 
 object WallpaperRepository {
-    val allWallpapers: List<Wallpaper> = listOf(
+    private val bundledWallpapers: List<Wallpaper> = listOf(
         Wallpaper(
             id = "ali_najaf_night",
             title = "العتبة العلوية ليلاً",
@@ -119,8 +119,19 @@ object WallpaperRepository {
         )
     )
 
+    private val remoteWallpapers = androidx.compose.runtime.mutableStateListOf<Wallpaper>()
+
+    val allWallpapers: List<Wallpaper>
+        get() = bundledWallpapers + remoteWallpapers
+
     val featuredWallpapers: List<Wallpaper>
         get() = allWallpapers.filter { it.isFeatured }
+
+    fun mergeRemoteWallpapers(remote: List<Wallpaper>) {
+        val existingIds = bundledWallpapers.map { it.id }.toSet()
+        remoteWallpapers.clear()
+        remoteWallpapers.addAll(remote.filter { it.id !in existingIds })
+    }
 
     fun byCategory(category: WallpaperCategory): List<Wallpaper> =
         if (category == WallpaperCategory.ALL) allWallpapers

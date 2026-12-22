@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "wallpapers": [
+    {
+      "id": "ali_najaf_night_remote",
+      "title": "العتبة العلوية ليلاً",
+      "subtitle": "القبة والمنارتان الذهبيتان في النجف الأشرف",
+      "category": "imam_ali",
+      "imageUrl": "https://raw.githubusercontent.com/abb3s31/wallpapers/main/app/src/main/res/drawable-nodpi/wp_ali_najaf_night.jpg",
+      "resolution": "1440 × 2560",
+      "accentHex": "#D4AF37",
+      "isFeatured": true
+    },
+    {
+      "id": "ali_zulfiqar_remote",
+      "title": "ذو الفقار",
+      "subtitle": "تصميم فاخر للسيف بلمسة ذهبية على خلفية داكنة",
+      "category": "imam_ali",
+      "imageUrl": "https://raw.githubusercontent.com/abb3s31/wallpapers/main/app/src/main/res/drawable-nodpi/wp_ali_zulfiqar_minimal.jpg",
+      "resolution": "1440 × 2560",
+      "accentHex": "#D4AF37",
+      "isFeatured": false
+    }
+  ]
+}

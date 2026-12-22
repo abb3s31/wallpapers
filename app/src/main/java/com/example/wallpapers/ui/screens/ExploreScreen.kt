@@ -310,10 +310,8 @@ private fun FeaturedWallpaperCard(
             .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
     ) {
-        Image(
-            painter = painterResource(id = wallpaper.imageRes),
-            contentDescription = wallpaper.title,
-            contentScale = ContentScale.Crop,
+        WallpaperImage(
+            wallpaper = wallpaper,
             modifier = Modifier.fillMaxSize()
         )
         Box(

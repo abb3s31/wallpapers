@@ -93,10 +93,8 @@ fun WallpaperDetailScreen(
                 indication = null
             ) { showChrome = !showChrome }
     ) {
-        Image(
-            painter = painterResource(id = wallpaper.imageRes),
-            contentDescription = wallpaper.title,
-            contentScale = ContentScale.Crop,
+        WallpaperImage(
+            wallpaper = wallpaper,
             modifier = Modifier.fillMaxSize()
         )
 
