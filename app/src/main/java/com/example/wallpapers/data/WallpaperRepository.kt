@@ -7,24 +7,6 @@ import com.example.wallpapers.model.WallpaperCategory
 object WallpaperRepository {
     private val bundledWallpapers: List<Wallpaper> = listOf(
         Wallpaper(
-            id = "ali_user_1",
-            title = "يا علي (ع) — 1",
-            subtitle = "تصميم مبارك بمناسبة مولد أمير المؤمنين",
-            category = WallpaperCategory.IMAM_ALI,
-            imageRes = R.drawable.wp_ali_user_1,
-            accentHex = 0xFFD4AF37,
-            isFeatured = true
-        ),
-        Wallpaper(
-            id = "ali_user_2",
-            title = "يا علي (ع) — 2",
-            subtitle = "تصميم مبارك بمناسبة مولد أمير المؤمنين",
-            category = WallpaperCategory.IMAM_ALI,
-            imageRes = R.drawable.wp_ali_user_2,
-            accentHex = 0xFFD4AF37,
-            isFeatured = true
-        ),
-        Wallpaper(
             id = "ali_user_3",
             title = "يا علي (ع) — 3",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
