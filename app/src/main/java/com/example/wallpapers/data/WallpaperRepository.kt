@@ -7,6 +7,49 @@ import com.example.wallpapers.model.WallpaperCategory
 object WallpaperRepository {
     val allWallpapers: List<Wallpaper> = listOf(
         Wallpaper(
+            id = "ali_najaf_night",
+            title = "العتبة العلوية ليلاً",
+            subtitle = "القبة والمنارتان الذهبيتان في النجف الأشرف",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_najaf_night,
+            accentHex = 0xFFD4AF37,
+            isFeatured = true
+        ),
+        Wallpaper(
+            id = "ali_zulfiqar_minimal",
+            title = "ذو الفقار",
+            subtitle = "تصميم فاخر للسيف بلمسة ذهبية على خلفية داكنة",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_zulfiqar_minimal,
+            accentHex = 0xFFD4AF37,
+            isFeatured = true
+        ),
+        Wallpaper(
+            id = "ali_golden_pattern",
+            title = "زخرفة علوية ذهبية",
+            subtitle = "نجمة إسلامية هندسية بخلفية AMOLED سوداء",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_golden_pattern,
+            accentHex = 0xFFEAB308,
+            isFeatured = true
+        ),
+        Wallpaper(
+            id = "ali_emerald_arch",
+            title = "القبة الزمردية",
+            subtitle = "فسيفساء إسلامية خضراء وذهبية بأشعة نور",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_emerald_arch,
+            accentHex = 0xFF10B981
+        ),
+        Wallpaper(
+            id = "ali_lantern_night",
+            title = "نور الصحن الشريف",
+            subtitle = "فانوس نحاسي مضيء بأجواء روحانية هادئة",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_lantern_night,
+            accentHex = 0xFFF59E0B
+        ),
+        Wallpaper(
             id = "nebula_night",
             title = "سديم الليل",
             subtitle = "أعماق الفضاء بألوان البنفسجي والأزرق",

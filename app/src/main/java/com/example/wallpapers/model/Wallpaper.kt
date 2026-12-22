@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 
 enum class WallpaperCategory(val id: String, val labelAr: String, val labelEn: String) {
     ALL("all", "الكل", "All"),
+    IMAM_ALI("imam_ali", "الإمام علي", "Imam Ali"),
     SPACE("space", "فضاء", "Space"),
     NATURE("nature", "طبيعة", "Nature"),
     ABSTRACT("abstract", "تجريدي", "Abstract"),
