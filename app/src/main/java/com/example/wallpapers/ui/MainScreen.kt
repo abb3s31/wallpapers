@@ -33,6 +33,7 @@ import com.example.wallpapers.model.WallpaperCategory
 import com.example.wallpapers.ui.screens.CategoriesScreen
 import com.example.wallpapers.ui.screens.ExploreScreen
 import com.example.wallpapers.ui.screens.FavoritesScreen
+import com.example.wallpapers.ui.screens.MawlidCelebrationScreen
 import com.example.wallpapers.ui.screens.WallpaperDetailScreen
 import com.example.wallpapers.ui.theme.AccentPrimary
 import com.example.wallpapers.ui.theme.BackgroundDark
@@ -56,6 +57,7 @@ fun MainScreen() {
     var selectedCategory by remember { mutableStateOf(WallpaperCategory.ALL) }
     var favoriteIds by remember { mutableStateOf(favoritesStore.loadFavorites()) }
     var openedWallpaper by remember { mutableStateOf<Wallpaper?>(null) }
+    var showCelebration by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         val remote = RemoteWallpaperLoader.fetchRemoteWallpapers(context)
@@ -71,72 +73,85 @@ fun MainScreen() {
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        if (openedWallpaper != null) {
-            BackHandler { openedWallpaper = null }
-            WallpaperDetailScreen(
-                wallpaper = openedWallpaper!!,
-                isFavorite = favoriteIds.contains(openedWallpaper!!.id),
-                onBack = { openedWallpaper = null },
-                onToggleFavorite = { toggleFavorite(openedWallpaper!!.id) }
-            )
-        } else {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = BackgroundDark,
-                bottomBar = {
-                    NavigationBar(
-                        containerColor = SurfaceDark,
-                        contentColor = TextPrimary
-                    ) {
-                        AppTab.entries.forEach { tab ->
-                            val selected = tab == currentTab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { currentTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = tab.label
+        when {
+            openedWallpaper != null -> {
+                BackHandler { openedWallpaper = null }
+                WallpaperDetailScreen(
+                    wallpaper = openedWallpaper!!,
+                    isFavorite = favoriteIds.contains(openedWallpaper!!.id),
+                    onBack = { openedWallpaper = null },
+                    onToggleFavorite = { toggleFavorite(openedWallpaper!!.id) }
+                )
+            }
+
+            showCelebration -> {
+                BackHandler { showCelebration = false }
+                MawlidCelebrationScreen(
+                    onBack = { showCelebration = false },
+                    onOpenWallpaper = { wp -> openedWallpaper = wp }
+                )
+            }
+
+            else -> {
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = BackgroundDark,
+                    bottomBar = {
+                        NavigationBar(
+                            containerColor = SurfaceDark,
+                            contentColor = TextPrimary
+                        ) {
+                            AppTab.entries.forEach { tab ->
+                                val selected = tab == currentTab
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { currentTab = tab },
+                                    icon = {
+                                        Icon(
+                                            imageVector = tab.icon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    label = { Text(tab.label) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = TextPrimary,
+                                        selectedTextColor = TextPrimary,
+                                        indicatorColor = AccentPrimary,
+                                        unselectedIconColor = TextSecondary,
+                                        unselectedTextColor = TextSecondary
                                     )
-                                },
-                                label = { Text(tab.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = TextPrimary,
-                                    selectedTextColor = TextPrimary,
-                                    indicatorColor = AccentPrimary,
-                                    unselectedIconColor = TextSecondary,
-                                    unselectedTextColor = TextSecondary
                                 )
-                            )
+                            }
                         }
                     }
-                }
-            ) { paddingValues ->
-                Crossfade(targetState = currentTab, label = "tab_fade") { tab ->
-                    when (tab) {
-                        AppTab.EXPLORE -> ExploreScreen(
-                            selectedCategory = selectedCategory,
-                            onCategorySelected = { selectedCategory = it },
-                            favoriteIds = favoriteIds,
-                            onToggleFavorite = toggleFavorite,
-                            onWallpaperClick = { openedWallpaper = it },
-                            contentPadding = paddingValues
-                        )
+                ) { paddingValues ->
+                    Crossfade(targetState = currentTab, label = "tab_fade") { tab ->
+                        when (tab) {
+                            AppTab.EXPLORE -> ExploreScreen(
+                                selectedCategory = selectedCategory,
+                                onCategorySelected = { selectedCategory = it },
+                                favoriteIds = favoriteIds,
+                                onToggleFavorite = toggleFavorite,
+                                onWallpaperClick = { openedWallpaper = it },
+                                onOpenCelebration = { showCelebration = true },
+                                contentPadding = paddingValues
+                            )
 
-                        AppTab.CATEGORIES -> CategoriesScreen(
-                            onCategoryClick = { category ->
-                                selectedCategory = category
-                                currentTab = AppTab.EXPLORE
-                            },
-                            contentPadding = paddingValues
-                        )
+                            AppTab.CATEGORIES -> CategoriesScreen(
+                                onCategoryClick = { category ->
+                                    selectedCategory = category
+                                    currentTab = AppTab.EXPLORE
+                                },
+                                contentPadding = paddingValues
+                            )
 
-                        AppTab.FAVORITES -> FavoritesScreen(
-                            favoriteIds = favoriteIds,
-                            onToggleFavorite = toggleFavorite,
-                            onWallpaperClick = { openedWallpaper = it },
-                            contentPadding = paddingValues
-                        )
+                            AppTab.FAVORITES -> FavoritesScreen(
+                                favoriteIds = favoriteIds,
+                                onToggleFavorite = toggleFavorite,
+                                onWallpaperClick = { openedWallpaper = it },
+                                contentPadding = paddingValues
+                            )
+                        }
                     }
                 }
             }

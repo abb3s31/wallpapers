@@ -64,6 +64,7 @@ fun ExploreScreen(
     favoriteIds: Set<String>,
     onToggleFavorite: (String) -> Unit,
     onWallpaperClick: (Wallpaper) -> Unit,
+    onOpenCelebration: () -> Unit,
     contentPadding: PaddingValues
 ) {
     var showSearch by remember { mutableStateOf(false) }
@@ -180,6 +181,87 @@ fun ExploreScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 )
+            }
+        }
+
+        // Golden Mawlid celebration button banner
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFF0B2E26),
+                                Color(0xFF1F2411),
+                                Color(0xFF3A2D0C)
+                            )
+                        )
+                    )
+                    .border(
+                        1.dp,
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color(0xFFD4AF37).copy(alpha = 0.7f),
+                                Color(0xFFFFE082).copy(alpha = 0.45f)
+                            )
+                        ),
+                        RoundedCornerShape(20.dp)
+                    )
+                    .clickable(onClick = onOpenCelebration)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFD4AF37).copy(alpha = 0.2f))
+                            .border(1.dp, Color(0xFFFFE082).copy(alpha = 0.5f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = Color(0xFFFFE082),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "تهنئة مولد الإمام علي (ع)",
+                            color = Color(0xFFFFE082),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "اضغط لفتح بطاقة المباركة المتحركة والصور",
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFFD4AF37))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "فتح",
+                        color = Color(0xFF1A1405),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
             }
         }
 
