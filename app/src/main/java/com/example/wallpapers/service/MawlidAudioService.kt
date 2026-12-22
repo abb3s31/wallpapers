@@ -7,12 +7,16 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
+import android.media.MediaMetadata
 import android.media.MediaPlayer
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
 import com.example.wallpapers.MainActivity
+import com.example.wallpapers.R
 import com.example.wallpapers.data.MawlidAudioStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class MawlidAudioService : Service() {
 
     private var mediaPlayer: MediaPlayer? = null
+    private var mediaSession: MediaSession? = null
     private var currentSource: String? = null
     private var currentTrackTitle: String = "قصيدة / مولد الإمام علي (ع)"
 
@@ -29,6 +34,26 @@ class MawlidAudioService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        initMediaSession()
+    }
+
+    private fun initMediaSession() {
+        mediaSession = MediaSession(this, "MawlidAudioSession").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() {
+                    startOrResume()
+                }
+
+                override fun onPause() {
+                    pausePlayback()
+                }
+
+                override fun onStop() {
+                    stopAndExit()
+                }
+            })
+            isActive = true
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -57,7 +82,8 @@ class MawlidAudioService : Service() {
             runCatching {
                 mediaPlayer?.start()
                 _isPlaying.value = true
-                startForeground(NOTIFICATION_ID, buildNotification(isPlaying = true))
+                updateMediaSessionState(isPlaying = true)
+                startForeground(NOTIFICATION_ID, buildMediaNotification(isPlaying = true))
             }.onFailure {
                 prepareAndPlay(config.sourcePathOrUrl)
             }
@@ -69,7 +95,9 @@ class MawlidAudioService : Service() {
     private fun prepareAndPlay(source: String) {
         releasePlayer()
         currentSource = source
-        startForeground(NOTIFICATION_ID, buildNotification(isPlaying = true))
+        updateMediaSessionMetadata()
+        updateMediaSessionState(isPlaying = true)
+        startForeground(NOTIFICATION_ID, buildMediaNotification(isPlaying = true))
 
         runCatching {
             val mp = MediaPlayer().apply {
@@ -84,10 +112,13 @@ class MawlidAudioService : Service() {
                 setOnPreparedListener {
                     it.start()
                     _isPlaying.value = true
+                    updateMediaSessionMetadata()
+                    updateMediaSessionState(isPlaying = true)
                     updateNotification(isPlaying = true)
                 }
                 setOnErrorListener { _, _, _ ->
                     _isPlaying.value = false
+                    updateMediaSessionState(isPlaying = false)
                     updateNotification(isPlaying = false)
                     true
                 }
@@ -96,6 +127,7 @@ class MawlidAudioService : Service() {
             mediaPlayer = mp
         }.onFailure {
             _isPlaying.value = false
+            updateMediaSessionState(isPlaying = false)
             updateNotification(isPlaying = false)
         }
     }
@@ -103,6 +135,7 @@ class MawlidAudioService : Service() {
     private fun pausePlayback() {
         runCatching { mediaPlayer?.pause() }
         _isPlaying.value = false
+        updateMediaSessionState(isPlaying = false)
         updateNotification(isPlaying = false)
     }
 
@@ -110,6 +143,7 @@ class MawlidAudioService : Service() {
         releasePlayer()
         _isPlaying.value = false
         currentSource = null
+        mediaSession?.isActive = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -120,7 +154,42 @@ class MawlidAudioService : Service() {
         mediaPlayer = null
     }
 
-    private fun buildNotification(isPlaying: Boolean): Notification {
+    private fun updateMediaSessionMetadata() {
+        val art = runCatching {
+            BitmapFactory.decodeResource(resources, R.drawable.wp_ali_najaf_night)
+        }.getOrNull()
+        val durationMs = runCatching { mediaPlayer?.duration?.toLong() ?: -1L }.getOrDefault(-1L)
+
+        val builder = MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, currentTrackTitle)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, "مولد الإمام علي عليه السلام")
+            .putString(MediaMetadata.METADATA_KEY_ALBUM, "Wallpapers")
+        if (durationMs > 0) {
+            builder.putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
+        }
+        if (art != null) {
+            builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
+        }
+        mediaSession?.setMetadata(builder.build())
+    }
+
+    private fun updateMediaSessionState(isPlaying: Boolean) {
+        val pos = runCatching { mediaPlayer?.currentPosition?.toLong() ?: 0L }.getOrDefault(0L)
+        val state = if (isPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
+        val speed = if (isPlaying) 1f else 0f
+        val actions = PlaybackState.ACTION_PLAY or
+            PlaybackState.ACTION_PAUSE or
+            PlaybackState.ACTION_PLAY_PAUSE or
+            PlaybackState.ACTION_STOP
+        mediaSession?.setPlaybackState(
+            PlaybackState.Builder()
+                .setActions(actions)
+                .setState(state, pos, speed)
+                .build()
+        )
+    }
+
+    private fun buildMediaNotification(isPlaying: Boolean): Notification {
         val openAppIntent = PendingIntent.getActivity(
             this,
             0,
@@ -148,25 +217,38 @@ class MawlidAudioService : Service() {
         else android.R.drawable.ic_media_play
         val toggleLabel = if (isPlaying) "إيقاف مؤقت" else "تشغيل"
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
-            .setContentTitle("مولد الإمام علي عليه السلام")
-            .setContentText(currentTrackTitle)
-            .setSubText(if (isPlaying) "يعمل الآن" else "متوقف مؤقتاً")
+        val art = runCatching {
+            BitmapFactory.decodeResource(resources, R.drawable.wp_ali_najaf_night)
+        }.getOrNull()
+
+        val style = Notification.MediaStyle()
+            .setMediaSession(mediaSession?.sessionToken)
+            .setShowActionsInCompactView(0, 1)
+
+        return Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setLargeIcon(art)
+            .setContentTitle(currentTrackTitle)
+            .setContentText("مولد الإمام علي عليه السلام")
             .setContentIntent(openAppIntent)
             .setOngoing(isPlaying)
             .setOnlyAlertOnce(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(toggleIcon, toggleLabel, toggleIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إغلاق", stopIntent)
-            .setColor(0xFFD4AF37.toInt())
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .addAction(Notification.Action.Builder(toggleIcon, toggleLabel, toggleIntent).build())
+            .addAction(
+                Notification.Action.Builder(
+                    android.R.drawable.ic_menu_close_clear_cancel,
+                    "إغلاق",
+                    stopIntent
+                ).build()
+            )
+            .setStyle(style)
             .build()
     }
 
     private fun updateNotification(isPlaying: Boolean) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, buildNotification(isPlaying))
+        manager.notify(NOTIFICATION_ID, buildMediaNotification(isPlaying))
     }
 
     private fun createNotificationChannel() {
@@ -176,7 +258,7 @@ class MawlidAudioService : Service() {
                 "مشغّل صوتيات المولد والقصائد",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "إشعار التحكم في تشغيل القصيدة أو المولد في شريط الإشعارات"
+                description = "التحكم في القصيدة أو المولد من مشغّل الموسيقى الافتراضي للجهاز"
                 setShowBadge(false)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -186,6 +268,8 @@ class MawlidAudioService : Service() {
 
     override fun onDestroy() {
         releasePlayer()
+        mediaSession?.release()
+        mediaSession = null
         _isPlaying.value = false
         super.onDestroy()
     }

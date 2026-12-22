@@ -8,7 +8,7 @@ object WallpaperRepository {
     private val bundledWallpapers: List<Wallpaper> = listOf(
         Wallpaper(
             id = "ali_user_3",
-            title = "يا علي (ع) — 3",
+            title = "يا علي (ع) — 1",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_3,
@@ -16,7 +16,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_4",
-            title = "يا علي (ع) — 4",
+            title = "يا علي (ع) — 2",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_4,
@@ -24,7 +24,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_5",
-            title = "يا علي (ع) — 5",
+            title = "يا علي (ع) — 3",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_5,
@@ -32,7 +32,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_6",
-            title = "يا علي (ع) — 6",
+            title = "يا علي (ع) — 4",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_6,
@@ -40,7 +40,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_7",
-            title = "يا علي (ع) — 7",
+            title = "يا علي (ع) — 5",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_7,
@@ -48,7 +48,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_8",
-            title = "يا علي (ع) — 8",
+            title = "يا علي (ع) — 6",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_8,
@@ -56,7 +56,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_9",
-            title = "يا علي (ع) — 9",
+            title = "يا علي (ع) — 7",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_9,
@@ -64,7 +64,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_10",
-            title = "يا علي (ع) — 10",
+            title = "يا علي (ع) — 8",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_10,
@@ -72,7 +72,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_11",
-            title = "يا علي (ع) — 11",
+            title = "يا علي (ع) — 9",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_11,
@@ -80,7 +80,7 @@ object WallpaperRepository {
         ),
         Wallpaper(
             id = "ali_user_12",
-            title = "يا علي (ع) — 12",
+            title = "يا علي (ع) — 10",
             subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
             category = WallpaperCategory.IMAM_ALI,
             imageRes = R.drawable.wp_ali_user_12,

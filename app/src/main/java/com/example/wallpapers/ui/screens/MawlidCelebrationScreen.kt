@@ -136,10 +136,10 @@ fun MawlidCelebrationScreen(
         }
     }
 
-    // Auto-rotate blessing text
+    // Auto-rotate blessing text calmly (every 16 seconds)
     LaunchedEffect(Unit) {
         while (true) {
-            delay(6500)
+            delay(16000)
             quoteIndex = (quoteIndex + 1) % MawlidQuotes.size
         }
     }
