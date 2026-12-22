@@ -1,0 +1,97 @@
+package com.example.wallpapers.data
+
+import com.example.wallpapers.R
+import com.example.wallpapers.model.Wallpaper
+import com.example.wallpapers.model.WallpaperCategory
+
+object WallpaperRepository {
+    val allWallpapers: List<Wallpaper> = listOf(
+        Wallpaper(
+            id = "nebula_night",
+            title = "سديم الليل",
+            subtitle = "أعماق الفضاء بألوان البنفسجي والأزرق",
+            category = WallpaperCategory.SPACE,
+            imageRes = R.drawable.wp_nebula_night,
+            accentHex = 0xFF8B5CF6,
+            isFeatured = true
+        ),
+        Wallpaper(
+            id = "abstract_silk",
+            title = "حرير طيفي",
+            subtitle = "موجات ثلاثية الأبعاد بلمسة داكنة",
+            category = WallpaperCategory.ABSTRACT,
+            imageRes = R.drawable.wp_abstract_silk,
+            accentHex = 0xFF38BDF8,
+            isFeatured = true
+        ),
+        Wallpaper(
+            id = "desert_dunes",
+            title = "كثبان ذهبية",
+            subtitle = "غروب هادئ فوق الصحراء العربية",
+            category = WallpaperCategory.NATURE,
+            imageRes = R.drawable.wp_desert_dunes,
+            accentHex = 0xFFF59E0B,
+            isFeatured = true
+        ),
+        Wallpaper(
+            id = "amoled_gold",
+            title = "سواد وذهب",
+            subtitle = "تصميم AMOLED فاخر بتفاصيل ذهبية",
+            category = WallpaperCategory.DARK,
+            imageRes = R.drawable.wp_amoled_gold,
+            accentHex = 0xFFD4AF37,
+            isFeatured = true
+        ),
+        Wallpaper(
+            id = "aurora_sky",
+            title = "الشفق القطبي",
+            subtitle = "أضواء زمردية تنعكس على بحيرة جبلية",
+            category = WallpaperCategory.SPACE,
+            imageRes = R.drawable.wp_aurora_sky,
+            accentHex = 0xFF10B981
+        ),
+        Wallpaper(
+            id = "emerald_mountains",
+            title = "قمم الضباب",
+            subtitle = "جبال خضراء هادئة عند الفجر",
+            category = WallpaperCategory.NATURE,
+            imageRes = R.drawable.wp_emerald_mountains,
+            accentHex = 0xFF34D399
+        ),
+        Wallpaper(
+            id = "ocean_calm",
+            title = "موجة هادئة",
+            subtitle = "التقاء الفيروزي بالرمال البركانية",
+            category = WallpaperCategory.NATURE,
+            imageRes = R.drawable.wp_ocean_calm,
+            accentHex = 0xFF06B6D4
+        ),
+        Wallpaper(
+            id = "minimal_arch",
+            title = "هندسة الضوء",
+            subtitle = "عمارة حديثة بظلال درامية دافئة",
+            category = WallpaperCategory.ARCHITECTURE,
+            imageRes = R.drawable.wp_minimal_arch,
+            accentHex = 0xFFEAB308
+        )
+    )
+
+    val featuredWallpapers: List<Wallpaper>
+        get() = allWallpapers.filter { it.isFeatured }
+
+    fun byCategory(category: WallpaperCategory): List<Wallpaper> =
+        if (category == WallpaperCategory.ALL) allWallpapers
+        else allWallpapers.filter { it.category == category }
+
+    fun search(query: String, category: WallpaperCategory): List<Wallpaper> {
+        val base = byCategory(category)
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return base
+        return base.filter {
+            it.title.contains(trimmed, ignoreCase = true) ||
+                it.subtitle.contains(trimmed, ignoreCase = true) ||
+                it.category.labelAr.contains(trimmed, ignoreCase = true) ||
+                it.category.labelEn.contains(trimmed, ignoreCase = true)
+        }
+    }
+}
