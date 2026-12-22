@@ -125,22 +125,15 @@ fun MawlidCelebrationScreen(
         }
     }
 
-    // Auto-scroll photo gallery
+    // Synchronized photo carousel & blessing text every 2 seconds
     LaunchedEffect(imamAliWallpapers.size) {
-        if (imamAliWallpapers.size > 1) {
-            while (true) {
-                delay(3600)
-                val next = (pagerState.currentPage + 1) % imamAliWallpapers.size
-                pagerState.animateScrollToPage(next, animationSpec = tween(750))
-            }
-        }
-    }
-
-    // Auto-rotate blessing text calmly (every 16 seconds)
-    LaunchedEffect(Unit) {
         while (true) {
-            delay(16000)
+            delay(2000)
             quoteIndex = (quoteIndex + 1) % MawlidQuotes.size
+            if (imamAliWallpapers.size > 1) {
+                val next = (pagerState.currentPage + 1) % imamAliWallpapers.size
+                pagerState.animateScrollToPage(next, animationSpec = tween(600))
+            }
         }
     }
 
@@ -389,23 +382,26 @@ fun MawlidCelebrationScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "أسمى آيات التهاني والتبريكات",
+                        text = "✦ أسمى آيات التهاني والتبريكات ✦",
                         color = GoldLight.copy(alpha = 0.92f),
                         fontSize = 15.sp,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "مولد الإمام علي بن أبي طالب",
+                        text = "﴿ مولد الإمام علي بن أبي طالب ﴾",
                         color = Color.White,
-                        fontSize = 27.sp,
+                        fontSize = 26.sp,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "عليه أفضل الصلاة والسلام",
+                        text = "۞ عليه السلام ۞",
                         color = GoldPrimary,
-                        fontSize = 16.sp,
+                        fontSize = 17.sp,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -547,10 +543,11 @@ fun MawlidCelebrationScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "« $quote »",
+                            text = "﴿ $quote ﴾",
                             color = Color.White.copy(alpha = 0.96f),
-                            fontSize = 15.5.sp,
-                            lineHeight = 26.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 28.sp,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                             textAlign = TextAlign.Center,
                             fontWeight = FontWeight.Medium
                         )
