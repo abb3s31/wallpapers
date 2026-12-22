@@ -25,6 +25,86 @@ object WallpaperRepository {
             isFeatured = true
         ),
         Wallpaper(
+            id = "ali_user_3",
+            title = "يا علي (ع) — 3",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_3,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_4",
+            title = "يا علي (ع) — 4",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_4,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_5",
+            title = "يا علي (ع) — 5",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_5,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_6",
+            title = "يا علي (ع) — 6",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_6,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_7",
+            title = "يا علي (ع) — 7",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_7,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_8",
+            title = "يا علي (ع) — 8",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_8,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_9",
+            title = "يا علي (ع) — 9",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_9,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_10",
+            title = "يا علي (ع) — 10",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_10,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_11",
+            title = "يا علي (ع) — 11",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_11,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
+            id = "ali_user_12",
+            title = "يا علي (ع) — 12",
+            subtitle = "خلفية مباركة للإمام علي بن أبي طالب عليه السلام",
+            category = WallpaperCategory.IMAM_ALI,
+            imageRes = R.drawable.wp_ali_user_12,
+            accentHex = 0xFFD4AF37
+        ),
+        Wallpaper(
             id = "ali_najaf_night",
             title = "العتبة العلوية ليلاً",
             subtitle = "القبة والمنارتان الذهبيتان في النجف الأشرف",

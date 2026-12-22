@@ -1,6 +1,12 @@
 package com.example.wallpapers.ui.screens
 
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -41,13 +47,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,6 +120,76 @@ fun MawlidCelebrationScreen(
     onOpenWallpaper: (Wallpaper) -> Unit
 ) {
     val context = LocalContext.current
+    val audioStore = remember { com.example.wallpapers.data.MawlidAudioStore(context) }
+    var audioConfig by remember { mutableStateOf(audioStore.load()) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var showUrlDialog by remember { mutableStateOf(false) }
+    var urlInput by remember { mutableStateOf(audioConfig?.sourceUri.orEmpty()) }
+    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+
+    val startAudio: (String) -> Unit = { source ->
+        runCatching {
+            mediaPlayer?.release()
+            val mp = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                isLooping = true
+                if (source.startsWith("http://") || source.startsWith("https://")) {
+                    setDataSource(source)
+                } else {
+                    setDataSource(context, Uri.parse(source))
+                }
+                setOnPreparedListener {
+                    it.start()
+                    isPlaying = true
+                }
+                setOnErrorListener { _, _, _ ->
+                    isPlaying = false
+                    Toast.makeText(context, "تعذّر تشغيل الملف الصوتي", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                prepareAsync()
+            }
+            mediaPlayer = mp
+        }.onFailure {
+            isPlaying = false
+            Toast.makeText(context, "تعذّر تشغيل الصوت المختار", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val audioPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            val uriStr = uri.toString()
+            audioStore.save(uriStr, "قصيدة / مولد من الجهاز")
+            audioConfig = audioStore.load()
+            startAudio(uriStr)
+        }
+    }
+
+    LaunchedEffect(audioConfig?.sourceUri) {
+        audioConfig?.sourceUri?.let { startAudio(it) }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { mediaPlayer?.stop() }
+            runCatching { mediaPlayer?.release() }
+            mediaPlayer = null
+        }
+    }
+
     val imamAliWallpapers = remember {
         WallpaperRepository.byCategory(WallpaperCategory.IMAM_ALI)
     }
@@ -514,6 +599,133 @@ fun MawlidCelebrationScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // Audio player & switcher card (قصيدة / صفكة / مولد)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .border(1.dp, GoldPrimary.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(GoldPrimary.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MusicNote,
+                                contentDescription = null,
+                                tint = GoldLight,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = audioConfig?.title ?: "قصيدة / صفكة / مولد الإمام علي",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (audioConfig == null) "اختر ملف صوتي أو رابط MP3 ليشتغل تلقائياً"
+                                else if (isPlaying) "يعمل الآن..."
+                                else "متوقف مؤقتاً",
+                                color = GoldLight.copy(alpha = 0.78f),
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+
+                    if (audioConfig != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(GoldPrimary)
+                                .clickable {
+                                    val mp = mediaPlayer
+                                    if (mp != null) {
+                                        if (isPlaying) {
+                                            runCatching { mp.pause() }
+                                            isPlaying = false
+                                        } else {
+                                            runCatching { mp.start() }
+                                            isPlaying = true
+                                        }
+                                    } else {
+                                        audioConfig?.sourceUri?.let { startAudio(it) }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (isPlaying) "إيقاف" else "تشغيل",
+                                tint = Color(0xFF1A1405)
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = if (audioConfig == null) "اختيار من الجهاز" else "تغيير من الجهاز",
+                            color = GoldLight,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            urlInput = if (audioConfig?.sourceUri?.startsWith("http") == true) {
+                                audioConfig!!.sourceUri
+                            } else ""
+                            showUrlDialog = true
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Link,
+                            contentDescription = null,
+                            tint = GoldLight,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(
+                            text = "رابط MP3",
+                            color = GoldLight,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
             // Share greeting button
             Button(
                 onClick = {
@@ -554,5 +766,51 @@ fun MawlidCelebrationScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    if (showUrlDialog) {
+        AlertDialog(
+            onDismissRequest = { showUrlDialog = false },
+            containerColor = Color(0xFF141821),
+            title = {
+                Text(
+                    text = "رابط قصيدة / صفكة / مولد (MP3)",
+                    color = GoldLight,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            },
+            text = {
+                OutlinedTextField(
+                    value = urlInput,
+                    onValueChange = { urlInput = it },
+                    placeholder = { Text("https://example.com/mawlid.mp3") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val trimmed = urlInput.trim()
+                        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                            audioStore.save(trimmed, "قصيدة / مولد عبر الرابط")
+                            audioConfig = audioStore.load()
+                            startAudio(trimmed)
+                            showUrlDialog = false
+                        } else {
+                            Toast.makeText(context, "أدخل رابط http/https صحيح", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) {
+                    Text("حفظ وتشغيل", color = GoldPrimary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUrlDialog = false }) {
+                    Text("إلغاء", color = Color.White.copy(alpha = 0.7f))
+                }
+            }
+        )
     }
 }
